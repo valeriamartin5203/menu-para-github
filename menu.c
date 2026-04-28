@@ -1,8 +1,319 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
+#include <ctype.h>
 
+#define MAX_USUARIOS 8
+#define MAX_LEN 9  // 8 caracteres + 1 para el '\0'
 
+// Estructura para almacenar usuario y contraseña
+typedef struct {
+    char usuario[MAX_LEN];
+    char contrasena[MAX_LEN];
+} Usuario;
+
+// Prototipos de funciones de autenticación
+int cargarUsuarios(Usuario usuarios[], int *total);
+int guardarUsuarios(Usuario usuarios[], int total);
+int registrarUsuario(Usuario usuarios[], int *total);
+int iniciarSesion(Usuario usuarios[], int total);
+void mostrarMenuPrincipal();
+int eliminarUsuario(Usuario usuarios[], int *total);
+int validarLongitud(char *texto, int maxLen);
+int validarSoloLetras(char *texto);
+int validarSoloNumeros(char *texto);
+
+// Prototipos de tus funciones existentes
+void merge(int arr[], int l, int m, int r);
+void mergeSort(int arr[], int l, int r);
+void numeroaleatorio();
+void linea_horizontal();
+void linea_horizontal2();
+void fila(char tipo[], char bytes[], char restriccion[], char rango[], char acepta[]);
+void fila2(char tipos[], char bytes2[], char restricciones2[], char uso[]);
+
+// Función para validar longitud de texto
+int validarLongitud(char *texto, int maxLen) {
+    int len = strlen(texto);
+    if (len == 0) {
+        printf("| Error: El campo no puede estar vacio.                                  |\n");
+        return 0;
+    }
+    if (len > maxLen) {
+        printf("| Error: El texto excede los %d caracteres permitidos.                     |\n", maxLen);
+        printf("| Tiene %d caracteres. Por favor, reduzca la longitud.                    |\n", len);
+        return 0;
+    }
+    return 1;
+}
+
+// Función para validar que solo tenga letras
+int validarSoloLetras(char *texto) {
+    for(int i = 0; i < strlen(texto); i++) {
+        if(!isalpha(texto[i])) {
+            printf("| Error: El nombre de usuario solo debe contener letras.                 |\n");
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// Función para validar que solo tenga números
+int validarSoloNumeros(char *texto) {
+    for(int i = 0; i < strlen(texto); i++) {
+        if(!isdigit(texto[i])) {
+            printf("| Error: Solo se permiten numeros.                                      |\n");
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// Función para limpiar el buffer de entrada
+void limpiarBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+// Función para cargar usuarios desde archivo
+int cargarUsuarios(Usuario usuarios[], int *total) {
+    FILE *archivoUsuarios = fopen("usuarios.txt", "r");
+    FILE *archivoPass = fopen("contrasenas.txt", "r");
+
+    *total = 0;
+
+    if (archivoUsuarios == NULL || archivoPass == NULL) {
+        if (archivoUsuarios) fclose(archivoUsuarios);
+        if (archivoPass) fclose(archivoPass);
+        return 1;
+    }
+
+    while (*total < MAX_USUARIOS &&
+           fgets(usuarios[*total].usuario, MAX_LEN, archivoUsuarios) != NULL &&
+           fgets(usuarios[*total].contrasena, MAX_LEN, archivoPass) != NULL) {
+
+        usuarios[*total].usuario[strcspn(usuarios[*total].usuario, "\n")] = 0;
+        usuarios[*total].contrasena[strcspn(usuarios[*total].contrasena, "\n")] = 0;
+        (*total)++;
+    }
+
+    fclose(archivoUsuarios);
+    fclose(archivoPass);
+    return 1;
+}
+
+// Función para guardar usuarios en archivo
+int guardarUsuarios(Usuario usuarios[], int total) {
+    FILE *archivoUsuarios = fopen("usuarios.txt", "w");
+    FILE *archivoPass = fopen("contrasenas.txt", "w");
+
+    if (archivoUsuarios == NULL || archivoPass == NULL) {
+        if (archivoUsuarios) fclose(archivoUsuarios);
+        if (archivoPass) fclose(archivoPass);
+        return 0;
+    }
+
+    for (int i = 0; i < total; i++) {
+        fprintf(archivoUsuarios, "%s\n", usuarios[i].usuario);
+        fprintf(archivoPass, "%s\n", usuarios[i].contrasena);
+    }
+
+    fclose(archivoUsuarios);
+    fclose(archivoPass);
+    return 1;
+}
+
+// Función para registrar un nuevo usuario
+int registrarUsuario(Usuario usuarios[], int *total) {
+    if (*total >= MAX_USUARIOS) {
+        printf("\n|----------------------------------------------------------------------|\n");
+        printf("| Error: Se ha alcanzado el limite maximo de %d usuarios.              |\n", MAX_USUARIOS);
+        printf("| No se pueden registrar mas usuarios.                                 |\n");
+        printf("|----------------------------------------------------------------------|\n");
+        return 0;
+    }
+
+    Usuario nuevo;
+    printf("\n|------------------- REGISTRO DE NUEVO USUARIO --------------------|\n");
+    printf("| Usuarios actuales: %d/%d                                            |\n", *total, MAX_USUARIOS);
+    printf("| NOTA: Usuario (solo letras) y contrasena (solo numeros)             |\n");
+    printf("|       Maximo 8 caracteres cada uno                                  |\n");
+    printf("|---------------------------------------------------------------------|\n");
+
+    do {
+        printf("| Ingrese nombre de usuario (solo letras, max 8): ");
+        scanf("%s", nuevo.usuario);
+        if (!validarLongitud(nuevo.usuario, 8)) {
+            continue;
+        }
+        if (!validarSoloLetras(nuevo.usuario)) {
+            continue;
+        }
+        break;
+    } while(1);
+
+    // Verificar si el usuario ya existe
+    for (int i = 0; i < *total; i++) {
+        if (strcmp(usuarios[i].usuario, nuevo.usuario) == 0) {
+            printf("| Error: El usuario '%s' ya existe.                               |\n", nuevo.usuario);
+            return 0;
+        }
+    }
+
+    do {
+        printf("| Ingrese contrasena (solo numeros, max 8): ");
+        scanf("%s", nuevo.contrasena);
+        if (!validarLongitud(nuevo.contrasena, 8)) {
+            continue;
+        }
+        if (!validarSoloNumeros(nuevo.contrasena)) {
+            continue;
+        }
+        break;
+    } while(1);
+
+    usuarios[*total] = nuevo;
+    (*total)++;
+
+    if (guardarUsuarios(usuarios, *total)) {
+        printf("\n| Usuario registrado exitosamente!                                 |\n");
+        printf("| Usuarios restantes: %d/%d                                          |\n", MAX_USUARIOS - (*total), MAX_USUARIOS);
+        printf("|---------------------------------------------------------------------|\n");
+        return 1;
+    } else {
+        printf("| Error al guardar el usuario.                                      |\n");
+        (*total)--;
+        return 0;
+    }
+}
+
+// Función para eliminar usuario
+int eliminarUsuario(Usuario usuarios[], int *total) {
+    if (*total == 0) {
+        printf("\n| No hay usuarios registrados para eliminar.                        |\n");
+        return 0;
+    }
+
+    char usuarioAEliminar[MAX_LEN];
+    printf("\n|--------------------- ELIMINAR USUARIO ------------------------|\n");
+    printf("| Usuarios registrados actualmente: %d/%d                            |\n", *total, MAX_USUARIOS);
+    printf("|---------------------------------------------------------------------|\n");
+
+    printf("\n| Lista de usuarios:                                                  |\n");
+    for (int i = 0; i < *total; i++) {
+        printf("| %d. %s                                                          |\n", i+1, usuarios[i].usuario);
+    }
+
+    printf("\n| Ingrese el nombre de usuario a eliminar: ");
+    scanf("%s", usuarioAEliminar);
+
+    int posicion = -1;
+    for (int i = 0; i < *total; i++) {
+        if (strcmp(usuarios[i].usuario, usuarioAEliminar) == 0) {
+            posicion = i;
+            break;
+        }
+    }
+
+    if (posicion == -1) {
+        printf("| Error: El usuario '%s' no existe.                                 |\n", usuarioAEliminar);
+        return 0;
+    }
+
+    // Confirmar eliminación
+    char confirmacion;
+    printf("| Esta seguro que desea eliminar al usuario '%s'? (s/n): ", usuarioAEliminar);
+    scanf(" %c", &confirmacion);
+
+    if (confirmacion != 's' && confirmacion != 'S') {
+        printf("| Eliminacion cancelada.                                             |\n");
+        return 0;
+    }
+
+    // Desplazar los usuarios restantes
+    for (int i = posicion; i < *total - 1; i++) {
+        strcpy(usuarios[i].usuario, usuarios[i+1].usuario);
+        strcpy(usuarios[i].contrasena, usuarios[i+1].contrasena);
+    }
+    (*total)--;
+
+    if (guardarUsuarios(usuarios, *total)) {
+        printf("| Usuario eliminado exitosamente!                                   |\n");
+        printf("| Usuarios restantes: %d/%d                                          |\n", *total, MAX_USUARIOS);
+        printf("|---------------------------------------------------------------------|\n");
+        return 1;
+    } else {
+        printf("| Error al guardar los cambios.                                     |\n");
+        return 0;
+    }
+}
+
+// Función para iniciar sesión
+int iniciarSesion(Usuario usuarios[], int total) {
+    char user[MAX_LEN], pass[MAX_LEN];
+    int intentos = 3;
+
+    printf("\n|--------------------- INICIO DE SESION ------------------------|\n");
+    printf("| NOTA: Usuario (solo letras) y contrasena (solo numeros)        |\n");
+    printf("|-----------------------------------------------------------------|\n");
+
+    while (intentos > 0) {
+        printf("| Usuario: ");
+        scanf("%s", user);
+
+        if (!validarLongitud(user, 8) || !validarSoloLetras(user)) {
+            intentos--;
+            if (intentos > 0) {
+                printf("| Intentos restantes: %d                                           |\n", intentos);
+            }
+            continue;
+        }
+
+        printf("| Contrasena: ");
+        scanf("%s", pass);
+
+        if (!validarLongitud(pass, 8) || !validarSoloNumeros(pass)) {
+            intentos--;
+            if (intentos > 0) {
+                printf("| Intentos restantes: %d                                           |\n", intentos);
+            }
+            continue;
+        }
+
+        for (int i = 0; i < total; i++) {
+            if (strcmp(usuarios[i].usuario, user) == 0 &&
+                strcmp(usuarios[i].contrasena, pass) == 0) {
+                printf("\n| Bienvenido, %s!                                               |\n", user);
+                printf("|-----------------------------------------------------------------|\n");
+                return 1;
+            }
+        }
+
+        intentos--;
+        if (intentos > 0) {
+            printf("| Usuario o contrasena incorrectos. Intentos restantes: %d           |\n", intentos);
+            printf("|-----------------------------------------------------------------|\n");
+        }
+    }
+
+    printf("| Demasiados intentos fallidos. Saliendo del programa...          |\n");
+    printf("|-----------------------------------------------------------------|\n");
+    return 0;
+}
+
+// Función para mostrar el menú principal de autenticación
+void mostrarMenuPrincipal() {
+    printf("\n|------------------ SISTEMA DE AUTENTICACION -------------------|\n");
+    printf("|  1. Iniciar Sesion                                            |\n");
+    printf("|  2. Registrar Nuevo Usuario                                   |\n");
+    printf("|  3. Eliminar Usuario                                          |\n");
+    printf("|  4. Salir                                                     |\n");
+    printf("|---------------------------------------------------------------|\n");
+    printf("| Seleccione una opcion: ");
+}
+
+// Tus funciones existentes
 void merge(int arr[], int l, int m, int r) {
     int i, j, k;
     int n1 = m - l + 1;
@@ -41,17 +352,36 @@ void mergeSort(int arr[], int l, int r) {
     }
 }
 
+// Función para validar entrada de números enteros
+int validarEntradaEntero(char *texto) {
+    for(int i = 0; i < strlen(texto); i++) {
+        if(!isdigit(texto[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 void numeroaleatorio()
 {
     float numero=0, numerorandomul=0, numerorandomdiv=0, numerorandomsum=0, numerorandomres=0, arre[6], temp;
     int i=0, j=0;
+    char entrada[100];
 
+    printf("\n|------------------- NUMERO ALEATORIO -------------------------|\n");
 
     for(i=0; i < 7; i++)
     {
-        printf("por favor propociona un numero\n");
-        scanf("%f", &numero);
+        do {
+            printf("| Proporcione un numero (solo numeros): ");
+            scanf("%s", entrada);
+            if(validarEntradaEntero(entrada)) {
+                numero = atof(entrada);
+                break;
+            } else {
+                printf("| Error: Solo se permiten numeros.                                |\n");
+            }
+        } while(1);
 
        srand(time(NULL));
 
@@ -65,16 +395,12 @@ void numeroaleatorio()
            numerorandomdiv= rand()%11;
        }
 
-
        numero= numero * numerorandomul;
        numero= numero / numerorandomdiv;
        numero= numero + numerorandomsum;
        numero= numero - numerorandomres;
 
-
-
        arre[i]=numero;
-
 
        for(j=0; j < 7 ; j++)
        {
@@ -84,31 +410,20 @@ void numeroaleatorio()
                {
                    arre[i]= numero + 1;
                }
-
            }
-
        }
 
+        printf("| El numero en posicion %i es: %.2f                            |\n", i, arre[i]);
+    }
 
-
-
-
-        printf("el numero que esta en la posicion %i es el %.2f\n", i, arre[i]);
-
-
-    }//fin del llenado del arreglo
-
-    // escribir arreglo
-    printf("\n");
-    printf("arreglo\n");
-
+    printf("|-----------------------------------------------------------------|\n");
+    printf("| Arreglo:                                                        |\n");
+    printf("| ");
     for(i=0; i < 7; i++)
     {
         printf("%.2f ", arre[i]);
     }
-
-    // burbuja
-
+    printf("                     |\n");
 
     for(i=0; i < 6; i++)
     {
@@ -119,21 +434,18 @@ void numeroaleatorio()
                 temp= arre[j];
                 arre[j]=arre[j+1];
                 arre[j+1]=temp;
-
             }
         }
     }
 
-
-    printf("\n");
-    printf("arreglo ordenado\n");
-
-
-      for(i=0; i < 7; i++)
+    printf("| Arreglo ordenado:                                               |\n");
+    printf("| ");
+    for(i=0; i < 7; i++)
     {
         printf("%.2f ", arre[i]);
     }
-
+    printf("                     |\n");
+    printf("|-----------------------------------------------------------------|\n");
 }
 
 void linea_horizontal()
@@ -144,7 +456,6 @@ void linea_horizontal()
 void linea_horizontal2()
 {
     printf("+----------------------+------------+----------------------------------------------------+--------------------------------+\n");
-
 }
 
 void fila(char tipo[], char bytes[], char restriccion[], char rango[], char acepta[])
@@ -152,41 +463,109 @@ void fila(char tipo[], char bytes[], char restriccion[], char rango[], char acep
     printf("| %-20s | %-10s | %-50s | %-30s | %-40s |\n",
            tipo, bytes, restriccion, rango, acepta);
 }
+
 void fila2(char tipos[], char bytes2[], char restricciones2[], char uso[])
 {
     printf("| %-20s | %-10s | %-50s | %-30s |\n",
            tipos, bytes2, restricciones2, uso);
 }
 
-int main()
-{
-    int opcion=0, numero[52], simbolo[52];
-    float arreglo[4], temp;
-    int i=0, j=0, r=0;
+int main() {
+    Usuario usuarios[MAX_USUARIOS];
+    int totalUsuarios = 0;
+    int autenticado = 0;
+    int opcionMenuPrincipal;
+    char entradaOpcion[10];
 
+    // Cargar usuarios existentes
+    cargarUsuarios(usuarios, &totalUsuarios);
 
+    printf("\n|------------------ SISTEMA DE GESTION DE USUARIOS ------------------|\n");
+    printf("| NOTA: Usuario (solo letras) y contrasena (solo numeros)            |\n");
+    printf("|       Maximo 8 caracteres cada uno                                 |\n");
+    printf("| Usuarios registrados actualmente: %d/%d                                |\n", totalUsuarios, MAX_USUARIOS);
+    printf("|------------------------------------------------------------------------|\n");
 
-    do
-    {
-        printf("\n");
-        printf("bienvenido por favor selecciona algunas de las siguientes opciones\n");
-        printf("1-informacion de los tipos de datos de c (burbuja)\n");
-        printf("2-acomodar 5 numeros de manera ascendente\n");
-        printf("3-parte 1 de acomodo de las cartas (solo las 6)\n");
-        printf("4-Parte 2 de acomodo de barraja (todo el mazo)\n");
-        printf("5- burbuja mejorado\n");
-        printf("6- merge sort\n");
-        printf("7- numero aleatorio\n");
-        printf("8-salir\n");
-        scanf("%i", &opcion);
-        printf("\n");
+    // Menú de autenticación
+    while (!autenticado) {
+        mostrarMenuPrincipal();
+        scanf("%s", entradaOpcion);
 
-        switch(opcion)
-        {
+        // Validar que la opción sea un número
+        if(!validarEntradaEntero(entradaOpcion)) {
+            printf("| Error: Debe ingresar un numero (1-4).                              |\n");
+            continue;
+        }
+
+        opcionMenuPrincipal = atoi(entradaOpcion);
+
+        switch(opcionMenuPrincipal) {
             case 1:
-                printf("Que es tipo de dato?\n");
-                printf("Los tipos de datos definen el conjunto de valores que puede tomar una variable,\n");
-                printf("la memoria que ocupa y las operaciones que se pueden realizar.\n\n");
+                if (totalUsuarios == 0) {
+                    printf("\n| No hay usuarios registrados. Debe registrar al menos un usuario.   |\n");
+                } else {
+                    autenticado = iniciarSesion(usuarios, totalUsuarios);
+                }
+                break;
+            case 2:
+                registrarUsuario(usuarios, &totalUsuarios);
+                break;
+            case 3:
+                eliminarUsuario(usuarios, &totalUsuarios);
+                break;
+            case 4:
+                printf("\n| Saliendo del programa...                                          |\n");
+                printf("|------------------------------------------------------------------------|\n");
+                return 0;
+            default:
+                printf("| Opcion invalida. Intente de nuevo (1-4).                            |\n");
+        }
+    }
+
+    // Si llegamos aquí, el usuario está autenticado
+    printf("\n");
+    printf("|------------------------------------------------------------------------|\n");
+    printf("|              ACCESO CONCEDIDO - BIENVENIDO AL PROGRAMA PRINCIPAL        |\n");
+    printf("|------------------------------------------------------------------------|\n");
+
+    // Tu código original del menú principal
+    int opcion = 0, numero[52], simbolo[52];
+    float arreglo[4], temp;
+    int i = 0, j = 0, r = 0;
+
+    do {
+        printf("\n");
+        printf("|------------------------- MENU PRINCIPAL --------------------------|\n");
+        printf("|  1. Informacion de los tipos de datos de C (burbuja)              |\n");
+        printf("|  2. Acomodar 5 numeros de manera ascendente                       |\n");
+        printf("|  3. Parte 1 de acomodo de las cartas (solo las 6)                 |\n");
+        printf("|  4. Parte 2 de acomodo de baraja (todo el mazo)                   |\n");
+        printf("|  5. Burbuja mejorado                                              |\n");
+        printf("|  6. Merge sort                                                    |\n");
+        printf("|  7. Numero aleatorio                                              |\n");
+        printf("|  8. Registrar nuevo usuario (max %d)                              |\n", MAX_USUARIOS);
+        printf("|  9. Eliminar usuario                                              |\n");
+        printf("| 10. Salir                                                         |\n");
+        printf("|-------------------------------------------------------------------|\n");
+        printf("| Seleccione una opcion (1-10): ");
+        scanf("%s", entradaOpcion);
+
+        // Validar que la opción sea un número
+        if(!validarEntradaEntero(entradaOpcion)) {
+            printf("| Error: Debe ingresar un numero (1-10).                               |\n");
+            continue;
+        }
+
+        opcion = atoi(entradaOpcion);
+        printf("\n");
+
+        switch(opcion) {
+            case 1:
+                printf("| Que es tipo de dato?                                              |\n");
+                printf("| Los tipos de datos definen el conjunto de valores que puede      |\n");
+                printf("| tomar una variable, la memoria que ocupa y las operaciones que   |\n");
+                printf("| se pueden realizar.                                              |\n");
+                printf("|-------------------------------------------------------------------|\n\n");
 
                 linea_horizontal();
                 fila("Tipo", "Bytes", "Restriccion", "Rango                         ", "tipo que acepta");
@@ -233,9 +612,7 @@ int main()
                 fila(" "," ","no es estandar"," ", " ");
                 linea_horizontal();
 
-
-
-                printf("\n\nexisten otros tipos de datos los cuales son\n\n");
+                printf("\n| Existen otros tipos de datos los cuales son:                      |\n\n");
 
                 linea_horizontal2();
                 fila2("Tipo", "Bytes", "Restricciones", "Uso");
@@ -251,19 +628,32 @@ int main()
                 fila2(" "," ","poco flexible"," ");
                 linea_horizontal2();
                 break;
+
             case 2:
+                {
+                    char entradaNum[100];
+                    printf("|------------------ ACOMODAR 5 NUMEROS -----------------------|\n");
                     for(i=0; i < 5; i++)
                     {
-                        printf("ingrese los numero por favor \n");
-                        scanf("%f", &arreglo[i]);
+                        do {
+                            printf("| Ingrese el numero %d (solo numeros): ", i+1);
+                            scanf("%s", entradaNum);
+                            if(validarEntradaEntero(entradaNum)) {
+                                arreglo[i] = atof(entradaNum);
+                                break;
+                            } else {
+                                printf("| Error: Solo se permiten numeros.                                |\n");
+                            }
+                        } while(1);
                     }
 
+                    printf("| Arreglo original:                                            |\n");
+                    printf("| ");
                     for(i=0; i < 5; i++)
                     {
-                        printf("%.2f\n", arreglo[i]);
+                        printf("%.2f ", arreglo[i]);
                     }
-
-                    printf("--------------------------------------------------------\n");
+                    printf("                         |\n");
 
                     for(i=0; i < 4; i++)
                     {
@@ -278,108 +668,92 @@ int main()
                         }
                     }
 
-
-
+                    printf("| Arreglo ordenado:                                             |\n");
+                    printf("| ");
                     for(i=0; i < 5; i++)
                     {
-                        printf("%.2f\n", arreglo[i]);
+                        printf("%.2f ", arreglo[i]);
                     }
+                    printf("                         |\n");
+                    printf("|-------------------------------------------------------------------|\n");
+                }
                 break;
+
             case 3:
-                    printf("--------------------------------------------------------------agregar valor\n"); //agregar valor
+                {
+                    float arreglo_local[3], temp_local=0;
+                    int i_local, j_local, opcion_local=0, arreglo2[3];
+                    char entradaOpcionLocal[10];
 
-                    float arreglo[3], temp=0;
-                    int i, j, opcion=0, arreglo2[3], tarjeta;
+                    printf("|------------------ ACOMODO DE CARTAS (PARTE 1) ----------------|\n");
 
-
-                    for(i=0; i < 4; i++)
+                    for(i_local=0; i_local < 4; i_local++)
                     {
-                        printf("por favor seleccione el simbolo de la carta numero %i (solo se cuentan las tarjetas 6) \n", i+1);
-                        printf("1-pica\n2-trebol\n3-corazon\n4-diamante\n");
-                        scanf("%i", &opcion);
+                        do {
+                            printf("| Seleccione el simbolo de la carta %d (solo tarjetas 6):       |\n", i_local+1);
+                            printf("| 1-pica   2-trebol   3-corazon   4-diamante                     |\n");
+                            printf("| Opcion: ");
+                            scanf("%s", entradaOpcionLocal);
 
-                        switch(opcion)
+                            if(!validarEntradaEntero(entradaOpcionLocal)) {
+                                printf("| Error: Debe ingresar un numero (1-4).                            |\n");
+                                continue;
+                            }
+
+                            opcion_local = atoi(entradaOpcionLocal);
+
+                            if(opcion_local >= 1 && opcion_local <= 4) {
+                                arreglo2[i_local] = opcion_local;
+                                break;
+                            } else {
+                                printf("| Error: Opcion invalida (1-4).                                      |\n");
+                            }
+                        } while(1);
+                    }
+
+                    for(i_local=0; i_local < 4; i_local++)
+                    {
+                        for(j_local=0; j_local < 4; j_local++)
                         {
-                            case 1:
-                                arreglo2[i] = 1;
-                                break;
-                            case 2:
-                                arreglo2[i] = 2;
-                                break;
-                            case 3:
-                                arreglo2[i] = 3;
-                                break;
-                            case 4:
-                                arreglo2[i] = 4;
-                                break;
-                            default:
-                                printf("error");
+                            if(arreglo2[j_local + 1] > arreglo2[j_local])
+                            {
+                                temp_local = arreglo2[j_local];
+                                arreglo2[j_local] = arreglo2[j_local + 1];
+                                arreglo2[j_local + 1] = temp_local;
+                            }
                         }
                     }
 
-                    printf("--------------------------------------------------------------ver si recibe\n"); //ver si recibe
-
-
-                    for(i=0; i < 4; i++)
-                        {
-                            printf("%i\n", arreglo2[i]);
-                        }
-
-                     printf("--------------------------------------------------------------acomodo\n"); //acomodo
-
-                        for(i=0; i < 4; i++)
-                        {
-                            for(j=0; j < 4; j++)
-                            {
-                                if(arreglo2[j + 1] > arreglo2[j])
-                                {
-                                    temp = arreglo2[j];
-                                    arreglo2[j] = arreglo2[j + 1];
-                                    arreglo2[j + 1] = temp;
-                                }
-                            }
-                        }
-
-
-                    for(i=0; i < 4; i++)
+                    printf("| Su acomodo seria el siguiente:                                 |\n");
+                    for(i_local=0; i_local < 4; i_local++)
                     {
-                        printf("%i\n", arreglo2[i]);
-                    }
-
-                    printf("--------------------------------------------------------------\n"); //escribir los simbolos
-                    printf("su acomodo seria el siguiente:\n");
-
-                    for(i=0; i < 4; i++);
-                    {
-                        for(j=0; j<4; j++)
+                        printf("| 6 ");
+                        if(arreglo2[i_local] == 1)
                         {
-                            printf("6 ");
-
-                            if(arreglo2[j] == 1)
-                            {
-                                printf("diamante\n");
-                            }
-                            if( arreglo2[j] == 2)
-                            {
-                                printf("corazon\n");
-                            }
-                            if(arreglo2[j] == 3)
-                            {
-                                printf("trebol\n");
-                            }
-                            if(arreglo2[j] == 4)
-                            {
-                                printf("pica\n");
-                            }
-
+                            printf("diamante                                                  |\n");
+                        }
+                        if(arreglo2[i_local] == 2)
+                        {
+                            printf("corazon                                                   |\n");
+                        }
+                        if(arreglo2[i_local] == 3)
+                        {
+                            printf("trebol                                                    |\n");
+                        }
+                        if(arreglo2[i_local] == 4)
+                        {
+                            printf("pica                                                      |\n");
                         }
                     }
+                    printf("|-------------------------------------------------------------------|\n");
+                }
                 break;
 
             case 4:
-                srand(time(NULL)); //para los numero randoms
+                srand(time(NULL));
 
-                for(i = 1; i <= 4; i++) //llenar los datos
+                j = 0;
+                for(i = 1; i <= 4; i++)
                 {
                     for(int k = 1; k <= 13; k++)
                     {
@@ -389,44 +763,43 @@ int main()
                     }
                 }
 
-                for(i=0; i < 52; i++)  //en esta parte lo revuelves
+                for(i=0; i < 52; i++)
                 {
                     r = rand()%52;
-
                     temp = numero[i];
                     numero[i] = numero[r];
                     numero[r] = temp;
-
                     temp = simbolo[i];
                     simbolo[i] = simbolo[r];
                     simbolo[r] = temp;
                 }
 
-                printf("--------------------------------------------------------\n\n");
-                printf("antes de acomodar las cartas\n");
+                printf("|------------------ BARAJAR Y ORDENAR CARTAS -------------------|\n");
+                printf("| ANTES DE ACOMODAR LAS CARTAS:                                 |\n");
+                printf("|-------------------------------------------------------------------|\n");
 
-                  for(i=0; i < 52; i++)
+                for(i=0; i < 52; i++)
                 {
-                    printf("\n");
-                    if(numero[i] < 11)
+                    printf("| ");
+                    if(numero[i] < 11 && numero[i] > 1)
                     {
-                        printf("la carta numero %i es: %i de ", i+1, numero[i]);
+                        printf("Carta %3d: %2d de ", i+1, numero[i]);
                     }
                     if(numero[i] == 11)
                     {
-                        printf("la carta numeo %i es el jack de ", i+1);
+                        printf("Carta %3d: Jack de ", i+1);
                     }
                     if(numero[i] == 12)
                     {
-                        printf("la carta numeo %i es el queen de ", i+1);
+                        printf("Carta %3d: Queen de ", i+1);
                     }
                     if(numero[i] == 13)
                     {
-                        printf("la carta numeo %i es el king de ", i+1);
+                        printf("Carta %3d: King de ", i+1);
                     }
-                     if(numero[i] == 1)
+                    if(numero[i] == 1)
                     {
-                        printf("la carta numeo %i es el As de ", i+1);
+                        printf("Carta %3d: As de ", i+1);
                     }
 
                     if(simbolo[i]==1)
@@ -435,7 +808,7 @@ int main()
                     }
                     if(simbolo[i]==2)
                     {
-                        printf("trebo");
+                        printf("trebol");
                     }
                     if(simbolo[i]==3)
                     {
@@ -445,31 +818,23 @@ int main()
                     {
                         printf("diamante");
                     }
-
+                    printf(" |\n");
                 }
 
-                printf("\n");
-                printf("--------------------------------------------------------\n\n");
-
-
-
-
-                for(i=0; i < 51; i++) //acomodar los datos
+                for(i=0; i < 51; i++)
                 {
                     for(j=0; j < 51; j++)
                     {
-                        if(numero[j+1] < numero[j]) //si es mayor cambia con el simbolo
+                        if(numero[j+1] < numero[j])
                         {
                             temp = numero[j];
                             numero[j] = numero[j+1];
                             numero[j+1] = temp;
-
                             temp = simbolo[j];
                             simbolo[j] = simbolo[j+1];
                             simbolo[j+1] = temp;
-
                         }
-                        if(numero[j+1] == numero[j]) //si es igual ve que simbolo es mas grande
+                        if(numero[j+1] == numero[j])
                         {
                             if(simbolo[j+1]< simbolo[j])
                             {
@@ -478,36 +843,35 @@ int main()
                                 simbolo[j+1] = temp;
                             }
                         }
-
-
                     }
                 }
 
-                printf("--------------------------------------------------------\n\n");
-                printf("arreglando las cartas\n");
+                printf("|-------------------------------------------------------------------|\n");
+                printf("| DESPUES DE ACOMODAR LAS CARTAS:                                  |\n");
+                printf("|-------------------------------------------------------------------|\n");
 
                 for(i=0; i < 52; i++)
                 {
-                    printf("\n");
+                    printf("| ");
                     if(numero[i] < 11 && numero[i] > 1)
                     {
-                        printf("la carta numero %i es: %i de ", i+1, numero[i]);
+                        printf("Carta %3d: %2d de ", i+1, numero[i]);
                     }
                     if(numero[i] == 11)
                     {
-                        printf("la carta numero %i es el jack de ", i+1);
+                        printf("Carta %3d: Jack de ", i+1);
                     }
                     if(numero[i] == 12)
                     {
-                        printf("la carta numero %i es el queen de ", i+1);
+                        printf("Carta %3d: Queen de ", i+1);
                     }
                     if(numero[i] == 13)
                     {
-                        printf("la carta numero %i es el king de ", i+1);
+                        printf("Carta %3d: King de ", i+1);
                     }
-                     if(numero[i] == 1)
+                    if(numero[i] == 1)
                     {
-                        printf("la carta numero %i es el As de ", i+1);
+                        printf("Carta %3d: As de ", i+1);
                     }
 
                     if(simbolo[i]==1)
@@ -516,7 +880,7 @@ int main()
                     }
                     if(simbolo[i]==2)
                     {
-                        printf("trebo");
+                        printf("trebol");
                     }
                     if(simbolo[i]==3)
                     {
@@ -526,85 +890,134 @@ int main()
                     {
                         printf("diamante");
                     }
-
-
-
-
+                    printf(" |\n");
                 }
-                printf("\n");
+                printf("|-------------------------------------------------------------------|\n");
                 break;
 
-          case 5:
-            {
-                int arr[5];
-                int n = 5;
-                int intercambio;
-
-                printf("Ingresa 5 numeros:\n");
-
-                for(i = 0; i < n; i++)
+            case 5:
                 {
-                    scanf("%d", &arr[i]);
-                }
+                    int arr[5];
+                    int n = 5;
+                    int intercambio;
+                    char entradaNum[100];
 
-                for(i = 0; i < n - 1; i++)
-                {
-                    intercambio = 0;
+                    printf("|------------------ BURBUJA MEJORADO ------------------------|\n");
+                    printf("| Ingresa 5 numeros (solo numeros enteros):                  |\n");
 
-                    for(j = 0; j < n - 1 - i; j++)
+                    for(i = 0; i < n; i++)
                     {
-                        if(arr[j] > arr[j + 1])
+                        do {
+                            printf("| Numero %d: ", i+1);
+                            scanf("%s", entradaNum);
+                            if(validarEntradaEntero(entradaNum)) {
+                                arr[i] = atoi(entradaNum);
+                                break;
+                            } else {
+                                printf("| Error: Solo se permiten numeros enteros.                       |\n");
+                            }
+                        } while(1);
+                    }
+
+                    for(i = 0; i < n - 1; i++)
+                    {
+                        intercambio = 0;
+                        for(j = 0; j < n - 1 - i; j++)
                         {
-                            int temp2 = arr[j];
-                            arr[j] = arr[j + 1];
-                            arr[j + 1] = temp2;
-                            intercambio = 1;
+                            if(arr[j] > arr[j + 1])
+                            {
+                                int temp2 = arr[j];
+                                arr[j] = arr[j + 1];
+                                arr[j + 1] = temp2;
+                                intercambio = 1;
+                            }
+                        }
+                        if(intercambio == 0)
+                        {
+                            break;
                         }
                     }
 
-                    if(intercambio == 0)
+                    printf("| Arreglo ordenado:                                            |\n");
+                    printf("| ");
+                    for(i = 0; i < n; i++)
                     {
-                        break;
+                        printf("%d ", arr[i]);
                     }
+                    printf("                                              |\n");
+                    printf("|-------------------------------------------------------------------|\n");
                 }
-
-                printf("Arreglo ordenado:\n");
-                for(i = 0; i < n; i++)
-                {
-                    printf("%d ", arr[i]);
-                }
-                printf("\n");
-            }
-            break;
+                break;
 
             case 6:
                 {
                     int n_m;
-                    printf("¿Cuantos numeros quieres ordenar con Merge Sort? ");
-                    scanf("%d", &n_m);
+                    char entradaNum[100];
+                    printf("|------------------ MERGE SORT ------------------------------|\n");
+
+                    do {
+                        printf("| Cuantos numeros quieres ordenar? ");
+                        scanf("%s", entradaNum);
+                        if(validarEntradaEntero(entradaNum)) {
+                            n_m = atoi(entradaNum);
+                            if(n_m > 0) {
+                                break;
+                            } else {
+                                printf("| Error: Debe ser un numero positivo.                             |\n");
+                            }
+                        } else {
+                            printf("| Error: Solo se permiten numeros.                                  |\n");
+                        }
+                    } while(1);
+
                     int *arr_m = (int *)malloc(n_m * sizeof(int));
-                    printf("Ingresa los %d numeros:\n", n_m);
-                    for(i=0; i<n_m; i++) scanf("%d", &arr_m[i]);
+                    printf("| Ingresa los %d numeros (solo numeros enteros):                |\n", n_m);
+                    for(i=0; i<n_m; i++) {
+                        do {
+                            printf("| Numero %d: ", i+1);
+                            scanf("%s", entradaNum);
+                            if(validarEntradaEntero(entradaNum)) {
+                                arr_m[i] = atoi(entradaNum);
+                                break;
+                            } else {
+                                printf("| Error: Solo se permiten numeros enteros.                       |\n");
+                            }
+                        } while(1);
+                    }
 
                     mergeSort(arr_m, 0, n_m - 1);
 
-                    printf("Arreglo ordenado por Merge Sort:\n");
+                    printf("| Arreglo ordenado por Merge Sort:                            |\n");
+                    printf("| ");
                     for(i=0; i<n_m; i++) printf("%d ", arr_m[i]);
-                    printf("\n");
+                    printf("                                              |\n");
+                    printf("|-------------------------------------------------------------------|\n");
                     free(arr_m);
                 }
                 break;
+
             case 7:
                 numeroaleatorio();
                 break;
+
             case 8:
-                printf("saliendo......");
+                registrarUsuario(usuarios, &totalUsuarios);
                 break;
+
+            case 9:
+                eliminarUsuario(usuarios, &totalUsuarios);
+                break;
+
+            case 10:
+                printf("| Saliendo del programa...                                          |\n");
+                printf("|-------------------------------------------------------------------|\n");
+                break;
+
             default:
-                printf("numero invalido por favor seleccione otro");
+                printf("| Numero invalido, por favor seleccione una opcion (1-10)          |\n");
                 break;
         }
-    }while(opcion!=8);
+    } while(opcion != 10);
 
     return 0;
 }
